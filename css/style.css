@@ -1,0 +1,1002 @@
+:root {
+  --bg: #0f1724;
+  --panel: rgba(12, 18, 30, 0.78);
+  --text: #f4f6fa;
+  --muted: #a9b4c6;
+  --accent: #dff24a;
+  --good: #7be38a;
+  --bad: #ff8a6b;
+  --btn: rgba(255, 255, 255, 0.14);
+  --btn-border: rgba(255, 255, 255, 0.35);
+  --font: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+#stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 轉播畫面的暗角：四周稍微暗一點，視線集中在球場 */
+#stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 55%, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.28) 100%);
+}
+
+/* ---------- 計分板與提示 ---------- */
+#hud {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+#scoreboard {
+  position: absolute;
+  top: max(12px, var(--safe-top));
+  left: max(12px, env(safe-area-inset-left));
+  background: var(--panel);
+  border-radius: 6px;
+  padding: 6px 4px;
+  min-width: 140px;
+  font-size: 15px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+#scoreboard .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+}
+
+#scoreboard .serve {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: transparent;
+}
+#scoreboard .serve.on { background: var(--accent); }
+
+#scoreboard .name { flex: 1; }
+
+#scoreboard .pts {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  min-width: 24px;
+  text-align: right;
+}
+
+.message, .timing, .prompt {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.15s;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+.show { opacity: 1; }
+
+.message {
+  top: 14%;
+  font-size: clamp(22px, 4.5vw, 40px);
+  font-weight: 800;
+  background: var(--panel);
+  padding: 8px 22px;
+  border-radius: 8px;
+}
+.message.good { color: var(--good); }
+.message.bad { color: var(--bad); }
+
+.timing {
+  top: calc(max(12px, var(--safe-top)) + 78px);
+  font-size: clamp(16px, 2.6vw, 22px);
+  font-weight: 700;
+}
+.timing.perfect { color: var(--accent); }
+.timing.early, .timing.late { color: var(--bad); }
+
+.prompt {
+  top: max(14px, var(--safe-top));
+  font-size: clamp(14px, 2.2vw, 18px);
+  background: var(--panel);
+  padding: 6px 16px;
+  border-radius: 20px;
+  color: var(--muted);
+}
+
+/* ---------- 觸控／滑鼠操作 ---------- */
+#controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+#joystick { pointer-events: auto; }
+
+#joystick {
+  position: absolute;
+  left: max(28px, env(safe-area-inset-left));
+  bottom: max(28px, env(safe-area-inset-bottom));
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: var(--btn);
+  border: 2px solid var(--btn-border);
+  touch-action: none;
+}
+
+#knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 62px;
+  height: 62px;
+  margin: -31px 0 0 -31px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+
+/* 用鍵盤時把畫面上的按鈕調淡，不擋畫面 */
+body[data-device="keyboard"] #controls,
+body[data-device="pad"] #controls { opacity: 0.3; }
+
+/* 直拿：按鈕放在球場下方，大小跟著螢幕寬度縮放 */
+@media (orientation: portrait) {
+  #controls {
+    position: relative;
+    flex: 0 0 34%;
+    height: auto;
+    background: linear-gradient(#152033, #0f1724);
+    --joy: min(140px, 36vw, 26vh);
+    --pad: min(180px, 48vw, 31vh);
+  }
+  #joystick {
+    bottom: 50%;
+    transform: translateY(50%);
+    left: max(14px, env(safe-area-inset-left));
+    width: var(--joy);
+    height: var(--joy);
+  }
+  #knob { width: calc(var(--joy) * 0.42); height: calc(var(--joy) * 0.42); margin: calc(var(--joy) * -0.21) 0 0 calc(var(--joy) * -0.21); }
+  body[data-device="keyboard"] #controls { opacity: 1; }
+}
+
+/* 手機橫拿：螢幕矮，按鈕縮小 */
+@media (orientation: landscape) and (max-height: 500px) {
+  #joystick { width: 120px; height: 120px; left: max(16px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); }
+  #knob { width: 50px; height: 50px; margin: -25px 0 0 -25px; }
+  #scoreboard { font-size: 13px; min-width: 116px; }
+}
+
+/* ---------- 第 2 步：完整計分板、提示、選單 ---------- */
+#scoreboard { min-width: 0; padding: 4px 0; }
+#scoreboard .row { gap: 0; padding: 3px 10px 3px 8px; }
+#scoreboard .serve { margin-right: 8px; }
+#scoreboard .name { min-width: 44px; margin-right: 10px; }
+#scoreboard .sets span,
+#scoreboard .games,
+#scoreboard .pts {
+  display: inline-block;
+  min-width: 24px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#scoreboard .sets span { color: var(--muted); font-weight: 500; }
+#scoreboard .games { font-weight: 700; }
+#scoreboard .pts {
+  min-width: 34px;
+  margin-left: 6px;
+  font-weight: 800;
+  color: var(--accent);
+}
+#scoreboard.one-game .games { display: none; }
+
+.label {
+  position: absolute;
+  top: calc(max(12px, var(--safe-top)) + 68px);
+  left: max(12px, env(safe-area-inset-left));
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #111;
+  background: var(--accent);
+  padding: 3px 10px;
+  border-radius: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.label.show { opacity: 1; }
+
+.banner {
+  position: absolute;
+  top: 26%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: clamp(26px, 5.5vw, 52px);
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.7);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.banner.show { opacity: 1; }
+.banner.good { color: var(--good); }
+.banner.bad { color: var(--bad); }
+.banner.muted { color: var(--text); font-size: clamp(20px, 3.5vw, 32px); }
+.message.big { color: var(--bad); }
+.timing.cpu { color: var(--muted); }
+
+/* 計分板下方的提示（Break Point 等）會跟 timing 疊到，timing 改放右上 */
+.timing { top: calc(max(12px, var(--safe-top)) + 4px); left: auto; right: 70px; transform: none; }
+@media (orientation: portrait) {
+  .timing { top: calc(max(12px, var(--safe-top)) + 100px); right: auto; left: 50%; transform: translateX(-50%); }
+}
+
+#pause-btn {
+  position: absolute;
+  top: max(12px, var(--safe-top));
+  right: max(12px, env(safe-area-inset-right));
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--btn-border);
+  background: var(--panel);
+  color: var(--text);
+  font: 800 14px var(--font);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+#challenge-btn {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translateX(-50%);
+  padding: 12px 28px;
+  border-radius: 28px;
+  border: 0;
+  background: var(--accent);
+  color: #111;
+  font: 800 18px var(--font);
+  pointer-events: auto;
+  cursor: pointer;
+  display: none;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+}
+#challenge-btn.show { display: block; }
+
+#dive-btn {
+  position: absolute;
+  pointer-events: auto;
+  right: calc(max(24px, env(safe-area-inset-right)) + 210px);
+  bottom: max(26px, env(safe-area-inset-bottom));
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 176, 32, 0.8);
+  background: rgba(255, 176, 32, 0.22);
+  color: var(--text);
+  font: 800 14px var(--font);
+  touch-action: none;
+  cursor: pointer;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #dive-btn { width: 56px; height: 56px; right: calc(max(14px, env(safe-area-inset-right)) + 162px); bottom: max(12px, env(safe-area-inset-bottom)); font-size: 12px; }
+}
+@media (orientation: portrait) {
+  /* 直拿：Dive 放在搖桿和擊球鈕中間的上方空位 */
+  #dive-btn {
+    right: auto;
+    left: 50%;
+    bottom: auto;
+    top: 8px;
+    transform: translateX(-70%);
+    width: 50px;
+    height: 50px;
+    font-size: 12px;
+  }
+  /* 直拿螢幕窄：提示放到計分板下面，可以換行 */
+  .prompt {
+    top: calc(max(12px, var(--safe-top)) + 96px);
+    white-space: normal;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    text-align: center;
+  }
+}
+
+#hawkeye {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  transform: translateX(-50%);
+  text-align: center;
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 10px 26px 14px;
+  min-width: 220px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+#hawkeye.show { opacity: 1; }
+#hawk-title { font-size: 14px; color: var(--muted); letter-spacing: 0.04em; }
+#hawk-call { font-size: 46px; font-weight: 900; letter-spacing: 0.06em; }
+#hawk-call.in { color: var(--good); }
+#hawk-call.out { color: var(--bad); }
+#hawk-detail { font-size: 15px; color: var(--text); }
+
+/* 選單 */
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 12, 20, 0.55);
+  padding: 16px;
+  z-index: 10;
+}
+.overlay.show { display: flex; }
+.panel {
+  background: rgba(14, 21, 34, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 22px 24px;
+  width: min(420px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+.panel h1 { margin: 0; font-size: 34px; letter-spacing: 0.1em; }
+.panel h2 { margin: 0 0 6px; font-size: 26px; }
+.panel .sub { margin: 0; color: var(--muted); font-size: 14px; }
+.panel button {
+  font: 700 16px var(--font);
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 11px 14px;
+  cursor: pointer;
+}
+.panel button.primary { background: var(--accent); color: #111; border-color: transparent; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.choices button.selected { border-color: var(--accent); background: rgba(223, 242, 74, 0.16); }
+.help {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 6px 0 0;
+  font-size: 13px;
+  text-align: left;
+}
+.help dt { color: var(--muted); }
+.help dd { margin: 0; }
+.note { margin: 0; font-size: 13px; color: var(--muted); }
+.sets-final { display: flex; justify-content: center; gap: 14px; font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+.sets-final sup { font-size: 12px; color: var(--muted); }
+#over.won h2 { color: var(--good); }
+
+body[data-mode="menu"] #hud,
+body[data-mode="menu"] #controls { visibility: hidden; }
+/* 手機首頁的鍵盤按鍵表藏起來（只藏 #help，對手資訊、戰績的清單要顯示） */
+
+/* 發球時機條 */
+#serve-meter, #rally-meter {
+  position: absolute;
+  left: 50%;
+  bottom: 5%;
+  transform: translateX(-50%);
+  width: min(260px, 56%);
+  height: 9px;
+  border-radius: 5px;
+  background: rgba(12, 18, 30, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+#serve-meter.show, #rally-meter.show { opacity: 1; }
+#serve-meter .zone, #rally-meter .zone { position: absolute; top: 0; bottom: 0; background: var(--good); border-radius: 4px; }
+#serve-meter .late, #rally-meter .late { position: absolute; top: 0; bottom: 0; background: rgba(255, 138, 107, 0.55); border-radius: 0 7px 7px 0; }
+#serve-meter .marker, #rally-meter .marker {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 4px;
+  margin-left: -2px;
+  left: 0;
+  background: #fff;
+  border-radius: 2px;
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
+}
+#serve-meter .caption, #rally-meter .caption {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* 第 3 步選單：難度、球員、場館 */
+#menu .panel { width: min(560px, 100%); gap: 8px; }
+#menu .panel .sub { margin-top: 6px; text-align: left; }
+.choices.three { grid-template-columns: 1fr 1fr 1fr; }
+.choices.four { grid-template-columns: repeat(4, 1fr); }
+.choices.four button { padding-left: 4px; padding-right: 4px; }
+.choices button small, .players button small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.players { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.players button { padding: 8px 6px; font-size: 13px; line-height: 1.2; }
+.players button.selected,
+.choices button.selected { border-color: var(--accent); background: rgba(223, 242, 74, 0.16); }
+.players .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; border: 1px solid rgba(255,255,255,0.4); }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; font-size: 12px; text-align: left; }
+.stat { display: flex; align-items: center; gap: 8px; }
+.stat span { width: 56px; color: var(--muted); flex: none; }
+.stat i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.stat b { display: block; height: 100%; background: var(--accent); }
+#scoreboard .name { min-width: 86px; white-space: nowrap; }
+@media (max-width: 480px) {
+  .players { grid-template-columns: repeat(2, 1fr); }
+  #scoreboard { font-size: 13px; }
+  #scoreboard .name { min-width: 70px; max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* 畫面窄時，上方提示放到計分板下面，避免疊在一起 */
+@media (max-width: 1000px) {
+  .prompt {
+    top: calc(max(12px, var(--safe-top)) + 96px);
+    white-space: normal;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    text-align: center;
+  }
+}
+
+/* 擊球搖桿：上 Lob、下 Slice、左 Flat、右 Topspin，點中心自動，放開擊球 */
+#hit-stick {
+  position: absolute;
+  pointer-events: auto;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(255,255,255,0.08) 0 22%, transparent 23%),
+    conic-gradient(from 45deg, rgba(255,255,255,0.10) 0 25%, rgba(255,255,255,0.05) 0 50%, rgba(255,255,255,0.10) 0 75%, rgba(255,255,255,0.05) 0);
+  border: 2px solid var(--btn-border);
+  touch-action: none;
+  cursor: pointer;
+}
+#hit-stick .lbl {
+  position: absolute;
+  font: 800 13px var(--font);
+  color: var(--text);
+  pointer-events: none;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  transition: color 0.1s, transform 0.1s;
+}
+#hit-stick .lbl.top { top: 10px; left: 50%; transform: translateX(-50%); }
+#hit-stick .lbl.bottom { bottom: 10px; left: 50%; transform: translateX(-50%); }
+#hit-stick .lbl.left { left: 10px; top: 50%; transform: translateY(-50%); }
+#hit-stick .lbl.right { right: 8px; top: 50%; transform: translateY(-50%); }
+#hit-stick[data-active="lob"] .lbl.top,
+#hit-stick[data-active="slice"] .lbl.bottom,
+#hit-stick[data-active="flat"] .lbl.left,
+#hit-stick[data-active="topspin"] .lbl.right { color: var(--accent); }
+/* 滑到底停住：強力球準備好了，外圈發亮 */
+#hit-stick[data-power] {
+  border-color: #ff9f43;
+  box-shadow: 0 0 0 3px rgba(255, 159, 67, 0.35), 0 0 22px rgba(255, 159, 67, 0.55);
+}
+#hit-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 58px;
+  height: 58px;
+  margin: -29px 0 0 -29px;
+  border-radius: 50%;
+  background: rgba(223, 242, 74, 0.55);
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  pointer-events: none;
+}
+body[data-device="keyboard"] #hit-stick,
+body[data-device="pad"] #hit-stick { opacity: 0.3; }
+@media (orientation: landscape) and (max-height: 500px) {
+  #hit-stick { width: 160px; height: 160px; right: max(14px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); }
+  #hit-knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
+  #hit-stick .lbl { font-size: 11px; }
+}
+@media (orientation: portrait) {
+  #hit-stick {
+    bottom: 50%;
+    transform: translateY(50%);
+    right: max(10px, env(safe-area-inset-right));
+    width: var(--pad);
+    height: var(--pad);
+  }
+  #hit-knob { width: calc(var(--pad) * 0.3); height: calc(var(--pad) * 0.3); margin: calc(var(--pad) * -0.15) 0 0 calc(var(--pad) * -0.15); }
+  #hit-stick .lbl { font-size: 11px; }
+}
+
+/* ---------- 手機直拿也滿版：球場佔滿整個螢幕，搖桿半透明疊在下方 ---------- */
+@media (orientation: portrait) {
+  #controls {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 30vh;
+    flex: none;
+    background: linear-gradient(rgba(8, 12, 20, 0), rgba(8, 12, 20, 0.45));
+    --joy: min(130px, 34vw, 20vh);
+    --pad: min(170px, 44vw, 24vh);
+  }
+  #joystick, #hit-stick { opacity: 0.85; }
+  #serve-meter { bottom: calc(30vh + 10px); }
+  #hawkeye { bottom: calc(30vh + 12px); }
+}
+
+/* 全螢幕按鈕（瀏覽器支援才會出現） */
+#fullscreen-btn {
+  position: absolute;
+  top: max(12px, var(--safe-top));
+  right: calc(max(12px, env(safe-area-inset-right)) + 52px);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--btn-border);
+  background: var(--panel);
+  color: var(--text);
+  font: 700 18px var(--font);
+  pointer-events: auto;
+  cursor: pointer;
+  display: none;
+}
+body.can-fullscreen #fullscreen-btn { display: block; }
+
+/* ---------- 第 4 步：首頁、各模式、戰績、按鍵、籤表、教學、練習 ---------- */
+.hidden { display: none !important; }
+.overlay { overflow-y: auto; align-items: flex-start; }
+.overlay > .panel { margin: auto 0; }
+.panel.wide { width: min(640px, 100%); }
+.panel h2.good { color: var(--good); }
+
+/* 首頁的模式按鈕 */
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0; }
+.modes button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 14px 14px; text-align: left; }
+.modes button b { font-size: 17px; }
+.modes button small { font-size: 12px; font-weight: 500; color: var(--muted); }
+.modes button.primary small { color: rgba(0, 0, 0, 0.65); }
+@media (max-width: 380px) { .modes { grid-template-columns: 1fr; } }
+
+.panel-head { display: flex; align-items: center; gap: 10px; }
+.panel-head h2 { margin: 0; flex: 1; text-align: left; }
+.panel .back { padding: 6px 12px; font-size: 14px; }
+.panel section { display: flex; flex-direction: column; gap: 8px; }
+.choices.five { grid-template-columns: repeat(5, 1fr); }
+.choices.five button { padding: 9px 4px; font-size: 13px; }
+@media (max-width: 480px) { .choices.five { grid-template-columns: repeat(3, 1fr); } }
+
+/* 戰績 */
+.big-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.big-stats div { background: rgba(255, 255, 255, 0.06); border-radius: 10px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; }
+.big-stats b { font-size: 26px; color: var(--accent); }
+.big-stats small { font-size: 12px; color: var(--muted); }
+#records-body { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.recent li { display: flex; align-items: baseline; gap: 8px; padding: 6px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.04); }
+.recent li b { width: 22px; text-align: center; border-radius: 4px; }
+.recent li.won b { background: var(--good); color: #111; }
+.recent li.lost b { background: var(--bad); color: #111; }
+.recent li small { margin-left: auto; color: var(--muted); font-size: 11px; }
+
+/* 按鍵設定 */
+.keys-list { display: flex; flex-direction: column; gap: 6px; }
+.key-row { display: grid; grid-template-columns: 1fr 120px 70px; align-items: center; gap: 8px; text-align: left; font-size: 14px; }
+.key-row button { padding: 8px 6px; font-size: 14px; }
+.key-row button.waiting { border-color: var(--accent); color: var(--accent); font-size: 12px; }
+.key-row small { color: var(--muted); font-size: 12px; }
+
+/* 錦標賽籤表 */
+.draw { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: center; }
+.draw .round { display: flex; flex-direction: column; gap: 8px; }
+.draw .round .sub { text-align: center; }
+.draw .pair { background: rgba(255, 255, 255, 0.05); border-radius: 8px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; font-size: 12px; text-align: left; }
+.draw .pair span.me { color: var(--accent); font-weight: 700; }
+.draw .pair span.won { font-weight: 700; }
+.draw .pair span.lost { color: var(--muted); text-decoration: line-through; }
+.draw .pair small { color: var(--muted); font-size: 11px; }
+.opponent-card { background: rgba(255, 255, 255, 0.05); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.opponent-card .opp-name { font-size: 18px; font-weight: 800; }
+.opponent-card .opp-name small { font-size: 12px; color: var(--muted); margin-left: 8px; font-weight: 500; }
+.opponent-card .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; }
+@media (max-width: 480px) { .draw .pair { font-size: 11px; padding: 5px; } }
+
+/* 賽後數據 */
+.stats-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.stats-table th { font-size: 13px; color: var(--muted); font-weight: 600; padding: 4px 6px; }
+.stats-table td { padding: 5px 6px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.stats-table td:first-child { text-align: left; color: var(--muted); }
+.stats-table td:not(:first-child) { text-align: center; font-variant-numeric: tabular-nums; font-weight: 700; }
+
+/* 教學提示框 */
+#coach {
+  position: absolute;
+  left: 50%;
+  top: calc(max(12px, var(--safe-top)) + 64px);
+  transform: translateX(-50%);
+  width: min(520px, calc(100% - 24px));
+  background: var(--panel);
+  border: 1px solid rgba(223, 242, 74, 0.35);
+  border-radius: 12px;
+  padding: 10px 14px 12px;
+  pointer-events: auto;
+  display: none;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+}
+body[data-app="tutorial"][data-mode="playing"] #coach,
+body[data-app="tutorial"][data-mode="paused"] #coach { display: block; }
+.coach-head { display: flex; align-items: baseline; gap: 10px; font-size: 13px; }
+.coach-head #coach-step { color: var(--muted); }
+.coach-head b { font-size: 17px; color: var(--accent); }
+.coach-head #coach-progress { margin-left: auto; font-weight: 800; color: var(--accent); }
+#coach-text { margin: 6px 0 8px; font-size: 15px; line-height: 1.5; }
+.coach-btns { display: flex; gap: 8px; justify-content: flex-end; }
+.coach-btns button { font: 700 14px var(--font); color: var(--text); background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+.coach-btns button.primary { background: var(--accent); color: #111; border-color: transparent; }
+
+/* 練習計數 */
+#practice-hud {
+  position: absolute;
+  top: max(12px, var(--safe-top));
+  left: max(12px, env(safe-area-inset-left));
+  display: none;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel);
+  border-radius: 8px;
+  padding: 6px 8px 6px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  pointer-events: auto;
+}
+#practice-hud button { font: 700 13px var(--font); color: var(--text); background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+body[data-app="practice"] #practice-hud { display: flex; }
+
+/* 練習和教學不計分：不顯示計分板和 Break Point 等提示 */
+body[data-app="practice"] #scoreboard,
+body[data-app="tutorial"] #scoreboard,
+body[data-app="practice"] #label,
+body[data-app="tutorial"] #label { display: none; }
+/* 教學提示框在上方，計時文字和提示往下移 */
+body[data-app="tutorial"] .prompt { top: calc(max(12px, var(--safe-top)) + 190px); }
+
+/* 籤表、選單時不顯示比賽的計分板和搖桿 */
+body[data-mode="bracket"] #hud,
+body[data-mode="bracket"] #controls { visibility: hidden; }
+.draw .pair.tbd span { color: var(--muted); opacity: 0.6; }
+
+/* 設定開關 */
+.settings-list { display: flex; flex-direction: column; gap: 6px; }
+.settings-list .setting { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; padding: 10px 12px; }
+.settings-list .setting span { display: flex; flex-direction: column; gap: 2px; }
+.settings-list .setting b { font-size: 15px; }
+.settings-list .setting small { font-size: 12px; font-weight: 500; color: var(--muted); }
+.settings-list .setting i { font-style: normal; font-weight: 800; min-width: 38px; text-align: center; padding: 4px 8px; border-radius: 12px; background: rgba(255, 255, 255, 0.1); color: var(--muted); }
+.settings-list .setting.on i { background: var(--accent); color: #111; }
+
+/* 重播 */
+#replay-badge {
+  position: absolute;
+  top: max(14px, var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: rgba(200, 30, 40, 0.85);
+  color: #fff;
+  padding: 6px 18px;
+  border-radius: 6px;
+}
+#replay-badge b { font-size: 18px; letter-spacing: 0.2em; }
+#replay-badge small { font-size: 11px; opacity: 0.85; }
+body[data-mode="replay"] #replay-badge { display: flex; }
+body[data-mode="replay"] #controls,
+body[data-mode="replay"] .message,
+body[data-mode="replay"] .timing,
+body[data-mode="replay"] .prompt,
+body[data-mode="replay"] .banner,
+body[data-mode="replay"] #serve-meter,
+body[data-mode="replay"] #rally-meter,
+body[data-mode="replay"] #challenge-btn { visibility: hidden; }
+
+/* 暫停選單的音量 */
+.panel .volume { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--muted); }
+.panel .volume input { flex: 1; accent-color: var(--accent); }
+
+/* ---------- 轉播風格的計分板（擬真度提升） ---------- */
+#scoreboard {
+  padding: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(24, 32, 50, 0.94), rgba(11, 16, 28, 0.94));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+#scoreboard .row { padding: 0 0 0 10px; min-height: 26px; font-weight: 600; letter-spacing: 0.01em; }
+#scoreboard .row + .row { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+#scoreboard .serve.on { box-shadow: 0 0 6px var(--accent); }
+#scoreboard .games { color: #fff; }
+#scoreboard .pts {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  margin-left: 8px;
+  background: rgba(223, 242, 74, 0.95);
+  color: #10151f;
+}
+
+/* ---------- 選單：背景球場透出來，面板毛玻璃 ---------- */
+.overlay { background: radial-gradient(ellipse at center, rgba(8, 12, 20, 0.28) 0%, rgba(8, 12, 20, 0.62) 100%); }
+.panel {
+  background: rgba(14, 21, 34, 0.74);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  backdrop-filter: blur(12px) saturate(1.15);
+}
+.panel h1 { font-weight: 800; }
+.panel h1::after {
+  content: '';
+  display: block;
+  width: 44px;
+  height: 3px;
+  margin: 8px auto 0;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* ---------- 手機：畫面固定，不能放大縮小、不會被拖著跑（2026-11-28 使用者回報 iPhone 很容易放大跑掉） ----------
+   touch-action 不會繼承，所以每個元素都要設：一律不准縮放／連點放大；選單只准上下捲 */
+*, *::before, *::after { touch-action: none; }
+.overlay, .overlay * { touch-action: pan-y; }
+html, body {
+  position: fixed;
+  inset: 0;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* 直拿：提示改到畫面下方（搖桿上面的空地），不擋住對面的球員 */
+@media (orientation: portrait) {
+  .prompt {
+    top: auto;
+    bottom: calc(30vh + 46px);
+    font-size: 12px;
+    padding: 5px 12px;
+    white-space: normal;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    text-align: center;
+  }
+}
+
+/* ---------- 手機手勢（2026-11-28 取代搖桿）：沒有搖桿區，球場佔滿整個畫面 ---------- */
+#swipe-trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+#stage { touch-action: none; }
+@media (orientation: portrait) {
+  #serve-meter, #rally-meter { bottom: calc(max(22px, env(safe-area-inset-bottom)) + 8px); }
+  #hawkeye { bottom: calc(max(22px, env(safe-area-inset-bottom)) + 40px); }
+  .prompt { bottom: calc(max(22px, env(safe-area-inset-bottom)) + 34px); }
+}
+/* 手機首頁不顯示鍵盤按鍵表（用不到），只留手勢說明 */
+/* 手機首頁的鍵盤按鍵表藏起來（只藏 #help，對手資訊、戰績的清單要顯示） */
+body[data-device="touch"] #help { display: none; }
+
+/* ---------- 手機選單（2026-11-29 以手機為主）：快速開始、開始鈕固定在下面、球員橫向滑 ---------- */
+.panel button.quick { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 16px 14px; margin: 4px 0 2px; }
+.panel button.quick b { font-size: 20px; letter-spacing: 0.04em; }
+.panel button.quick small { font-size: 12px; font-weight: 600; color: rgba(0, 0, 0, 0.65); }
+#start-btn {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 15px 14px;
+  font-size: 18px;
+  box-shadow: 0 -10px 18px rgba(14, 21, 34, 0.85);
+}
+@media (max-width: 600px) {
+  /* 8 位球員排成一排，左右滑選（不再佔四行） */
+  .players { display: flex; overflow-x: auto; gap: 6px; padding-bottom: 4px; scroll-snap-type: x proximity; }
+  .players, .players * { touch-action: pan-x pan-y; }
+  .players button { flex: 0 0 auto; min-width: 104px; scroll-snap-align: start; }
+  #setup section { margin-bottom: 2px; }
+  .panel { padding: 16px 14px; gap: 8px; }
+  .panel button { padding: 10px 10px; }
+}
+
+/* ---------- 商店 ---------- */
+.panel-head .coins { margin-left: auto; color: var(--accent); font-size: 16px; white-space: nowrap; }
+.shop-list { display: flex; flex-direction: column; gap: 6px; }
+.shop-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); }
+.shop-row.on { border-color: var(--accent); background: rgba(223, 242, 74, 0.1); }
+.shop-row .swatch { width: 14px; height: 34px; border-radius: 4px; flex: none; border: 1px solid rgba(255, 255, 255, 0.3); }
+.shop-row .what { flex: 1; display: flex; flex-direction: column; gap: 2px; text-align: left; min-width: 0; }
+.shop-row .what b { font-size: 15px; }
+.shop-row .what small { font-size: 12px; color: var(--muted); }
+.shop-row button { flex: none; min-width: 92px; padding: 8px 10px; font-size: 14px; }
+.shop-row button:disabled { opacity: 0.55; }
+.pips { display: flex; gap: 4px; margin-top: 3px; }
+.pips i { width: 16px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.15); }
+.pips i.on { background: var(--accent); }
+.shake { animation: shake 0.35s; }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.reward { margin: 4px 0 0; color: var(--accent); font-weight: 700; }
+.modes button[data-mode="tutorial"] { grid-column: 1 / -1; }
+
+/* 直拿：擊球回饋（Perfect・球路・球速）放到時機條上面、得分提示放中間，都不壓到對面的球員 */
+@media (orientation: portrait) {
+  .timing { top: auto; bottom: calc(max(22px, env(safe-area-inset-bottom)) + 34px); font-size: 17px; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8); }
+  .message { top: 40%; font-size: 26px; padding: 6px 18px; }
+}
+
+/* 網前高球：SMASH 提示（時機條上方） */
+#smash-cue {
+  position: absolute; left: 50%; transform: translateX(-50%) scale(0.9);
+  bottom: calc(max(22px, env(safe-area-inset-bottom)) + 62px);
+  padding: 6px 18px; border-radius: 20px; background: #ff9f43; color: #111;
+  font: 900 18px var(--font); letter-spacing: 0.06em; opacity: 0; transition: opacity 0.12s, transform 0.12s; pointer-events: none;
+}
+#smash-cue.show { opacity: 1; transform: translateX(-50%) scale(1); }
+
+/* Perfect：字放大彈一下，看得出打得漂亮 */
+.timing.show.perfect { animation: perfect-pop 0.35s ease-out; }
+@keyframes perfect-pop { 0% { transform: translateX(-50%) scale(1.45); } 100% { transform: translateX(-50%) scale(1); } }
+@media (orientation: landscape) { .timing.show.perfect { animation-name: perfect-pop-l; } }
+@keyframes perfect-pop-l { 0% { transform: scale(1.45); } 100% { transform: scale(1); } }
+
+/* 手機設定頁：用不到的藏起來（擊球範圍圈手機不畫；鍵盤按鍵） */
+body[data-device="touch"] [data-setting="reachRing"],
+body[data-device="touch"] #keys-sub,
+body[data-device="touch"] #keys-list,
+body[data-device="touch"] #keys-note,
+body[data-device="touch"] #keys-reset { display: none; }
+
+/* 手機橫拿（畫面矮）：提示也放到下方時機條上面，不壓到對面 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .prompt { top: auto; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 34px); font-size: 12px; padding: 4px 12px; background: var(--panel); }
+  #serve-meter, #rally-meter { bottom: max(10px, env(safe-area-inset-bottom)); }
+  #smash-cue { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 30px); }
+}
+
+/* ---------- 手機常駐球種盤（2026-11-30 照使用者的參考圖）：右下角大圓盤，每格 = 球種＋方向 ---------- */
+#shot-pad {
+  position: absolute; display: none; z-index: 3;
+  right: max(8px, env(safe-area-inset-right));
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 2px);
+  width: min(44vw, 180px); aspect-ratio: 1;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  transition: opacity 0.25s;
+  opacity: 0.72;
+}
+/* 手指按著時才完全不透明 */
+#shot-pad:active { opacity: 1; }
+@media (orientation: landscape) { #shot-pad { width: min(38vh, 160px); } }
+body[data-device="touch"][data-mode="playing"] #shot-pad { display: block; }
+/* 自己發球、兩分之間：球種盤、搖桿淡出（用不到，不要蓋住畫面） */
+body:not(.controls-live) #shot-pad, body:not(.controls-live) #move-stick { opacity: 0 !important; pointer-events: none; }
+/* 發球時用不到（點一下拋球、滑的方向 = 落點），先淡掉、不擋手勢 */
+body.serving #shot-pad { opacity: 0.12; pointer-events: none; }
+#shot-pad svg { width: 100%; height: 100%; display: block; overflow: visible; }
+#shot-pad path, #shot-pad circle { fill: rgba(10, 18, 30, 0.26); stroke: rgba(255, 255, 255, 0.32); stroke-width: 1; }
+#shot-pad text { fill: #fff; font: 800 14px var(--font); text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: rgba(0, 0, 0, 0.45); stroke-width: 3px; }
+/* 每種球一個顏色：重抽暖色、切球藍、吊網淺藍、高球紫，一眼分得出來 */
+#shot-pad .k-heavy path { fill: rgba(150, 70, 20, 0.3); }
+#shot-pad .k-slice path { fill: rgba(30, 70, 140, 0.3); }
+#shot-pad .k-drop path { fill: rgba(40, 120, 140, 0.3); }
+#shot-pad .k-lob path { fill: rgba(90, 60, 140, 0.3); }
+#shot-pad .on path, #shot-pad .on circle { fill: var(--accent); stroke: transparent; }
+#shot-pad .on text { fill: #10151c; stroke: none; }
+
+/* 直拿：時機條、SMASH 提示、擊球回饋移到球種鍵左邊的空地 */
+@media (orientation: portrait) {
+  body[data-device="touch"] #rally-meter { left: calc((100% - min(44vw, 180px)) / 2 + 12px); width: calc(100% - min(44vw, 180px) - 60px); }
+  body[data-device="touch"] .timing { left: calc((100% - min(44vw, 180px)) / 2); max-width: calc(100% - min(44vw, 180px) - 16px); white-space: normal; text-align: center; }
+  body[data-device="touch"] #smash-cue { left: calc((100% - min(44vw, 180px)) / 2); bottom: calc(max(22px, env(safe-area-inset-bottom)) + 40px); font-size: 15px; padding: 5px 12px; white-space: nowrap; }
+}
+
+/* ---------- 手機左下移動搖桿（2026-11-30 照參考圖加）：推 = 自己跑、左右快速推到底 = 撲救 ---------- */
+#move-stick {
+  position: absolute; display: none; z-index: 3;
+  left: max(10px, env(safe-area-inset-left));
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 8px);
+  width: min(26vw, 104px); aspect-ratio: 1; border-radius: 50%;
+  background: rgba(10, 18, 30, 0.2); border: 1px solid rgba(255, 255, 255, 0.3);
+  opacity: 0.72; transition: opacity 0.25s;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+@media (orientation: landscape) { #move-stick { width: min(30vh, 104px); } }
+#move-stick.on { opacity: 1; }
+body[data-device="touch"][data-mode="playing"] #move-stick { display: block; }
+#move-stick .knob {
+  position: absolute; left: 50%; top: 50%; width: 44%; height: 44%; margin: -22% 0 0 -22%;
+  border-radius: 50%; background: rgba(255, 255, 255, 0.55); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+#move-stick.on .knob { background: rgba(223, 242, 74, 0.85); }
+#move-stick i {
+  position: absolute; font: 800 11px var(--font); font-style: normal; color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); pointer-events: none; white-space: nowrap;
+}
+#move-stick .up { top: 6%; left: 50%; transform: translateX(-50%); }
+#move-stick .down { bottom: 6%; left: 50%; transform: translateX(-50%); }
+#move-stick .left { left: 5%; top: 50%; transform: translateY(-50%); }
+#move-stick .right { right: 5%; top: 50%; transform: translateY(-50%); }
+
+/* 直拿：左下是搖桿、右下是球種盤，時機條、SMASH、擊球回饋移到搖桿上面 */
+@media (orientation: portrait) {
+  body[data-device="touch"] #rally-meter { left: 44px; width: calc(100% - min(44vw, 180px) - 66px); transform: none; bottom: calc(max(14px, env(safe-area-inset-bottom)) + min(26vw, 104px) + 20px); }
+  body[data-device="touch"] #smash-cue { left: calc((100% - min(44vw, 180px)) / 2); bottom: calc(max(14px, env(safe-area-inset-bottom)) + min(26vw, 104px) + 44px); }
+  body[data-device="touch"] .timing { bottom: calc(max(14px, env(safe-area-inset-bottom)) + min(26vw, 104px) + 78px); }
+}

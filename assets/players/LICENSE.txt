@@ -1,0 +1,8 @@
+人物模型、髮型、貼圖、動作：Quaternius
+- Universal Base Characters [Standard]：https://quaternius.itch.io/universal-base-characters
+- Universal Animation Library [Standard]：https://quaternius.itch.io/universal-animation-library
+授權：CC0 1.0 Universal（公眾領域，商用免費，不需標示作者）
+https://creativecommons.org/publicdomain/zero/1.0/
+
+專案裡的版本經過處理：貼圖縮小轉成 JPG（男女都用淺膚色貼圖再依球員染色）、動作檔只留 5 個動作並移除網格。
+處理用的腳本不在專案裡（一次性轉檔）。2026-11-27 經使用者同意下載使用。

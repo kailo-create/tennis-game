@@ -1,0 +1,18 @@
+tennis.json（網球揮拍、發球、殺球、截擊的真人動作）
+
+來源資料：Tennis-MoCap — A tennis action dataset: competitive performance of Caldas-Colombia tennis players
+https://github.com/jdpulgarin/Tennis-MoCap
+Maintainer: Juan Diego Pulgarin-Giraldo, Universidad Autónoma de Occidente, Colombia
+Contributors: Sergio Garcia-Vega, Luis Gerardo Melo-Betancourt, Santiago Ramos-Bermudez,
+Andres Marino Alvarez-Meza, German Castellanos
+Licensed under a Creative Commons Attribution-ShareAlike 3.0 Unported License (CC BY-SA 3.0)
+https://creativecommons.org/licenses/by-sa/3.0/
+
+引用：Pulgarin-Giraldo J.D., Alvarez-Meza A.M., Melo-Betancourt L.G., Ramos-Bermudez S., Castellanos-Dominguez G.
+A Similarity Indicator for Differentiating Kinematic Performance Between Qualified Tennis Players.
+Lecture Notes in Computer Science 10125 LNCS, pp. 309-317, 2017. https://doi.org/10.1007/978-3-319-52277-7_38
+
+本檔是改作：用了 jangel 的正拍（Derecha）、反拍（Reves）、發球（Servicio）、殺球（Remate）、
+正拍截擊（VDerecha）、反拍截擊（VReves）各一拍，剪出單一拍、轉到 Mixamo 骨架（tools/mocap/convert.html），
+另外產生左右鏡像的版本（名字後面加 L）。依原授權，本檔（tennis.json）同樣以 CC BY-SA 3.0 釋出。
+2026-12-01 經使用者同意下載；原始 BVH 在專案的 tennis-mocap/ 資料夾（不上傳）。

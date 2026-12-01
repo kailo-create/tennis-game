@@ -1,0 +1,12 @@
+音效來源：Pixabay（https://pixabay.com），授權：Pixabay Content License
+（商用免費、不需標示作者；不能把原始檔單獨轉賣或轉散布）https://pixabay.com/service/license-summary/
+2026-11-27 經使用者同意下載。專案裡的是剪過、調過音量的片段，原始檔不在專案裡。
+
+hit1.mp3            ← Tennis Ball Hit（SoundReality）https://pixabay.com/sound-effects/film-special-effects-tennis-ball-hit-151257/
+hit2.mp3            ← Tennis Ball Hit（DRAGON-STUDIO，作者註明商用免費、標示作者自由）https://pixabay.com/sound-effects/film-special-effects-tennis-ball-hit-386155/
+hit3~5.mp3          ← Tennis Ball being hit（freesound_community）https://pixabay.com/sound-effects/film-special-effects-tennis-ball-being-hit-72611/
+bounce1~4.mp3       ← TennisBallBounce（freesound_community）https://pixabay.com/sound-effects/film-special-effects-tennisballbounce-39028/
+applause_big.mp3    ← Large crowd applause（freesound_community）https://pixabay.com/sound-effects/people-large-crowd-applause-6250/
+cheer.mp3           ← Crowd Cheer and Applause（DRAGON-STUDIO）https://pixabay.com/sound-effects/people-crowd-cheer-and-applause-406644/
+applause_small.mp3  ← Applause 2（freesound_community）https://pixabay.com/sound-effects/people-applause-2-31567/
+crowd_loop.mp3      ← Crowd Noise（SoundReality）https://pixabay.com/sound-effects/people-crowd-noise-375725/

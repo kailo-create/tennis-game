@@ -1,0 +1,10 @@
+球員人物與動作：Adobe Mixamo（https://www.mixamo.com）
+- 人物：Remy（男）、Sophie（女）
+- 動作：Baseball Hit（正拍、鏡像當反拍）、Goalkeeper Idle、Quick Steps、Goalkeeper Sidestep、Goalkeeper Diving Save、
+  Soccer Jog Forward / Backward、Fast Run、Jog Strafe Left / Right、Defender（Jumping And Swatting）、Goalie Throw、
+  Victory（Boxing Win）、Golf Bad Shot
+授權：Mixamo 條款——免費，可用在自己的遊戲（含商用）；不能把素材檔單獨散布或販售。
+2026-11-30 經使用者同意，用使用者的 Adobe 帳號下載。
+
+專案裡的版本經過處理（tools/fbx/convert.html）：FBX 轉 glTF、貼圖縮到 1024／512、合併重複頂點、
+動作的 Hips 移動改成原地（只留上下）。原始 FBX 在專案的 mixamo/ 資料夾（不上傳）。

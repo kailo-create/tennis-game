@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0a101b">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-title" content="王牌對決">
+  <!-- 加到 iPhone／Android 主畫面後，用全螢幕開啟（沒有網址列） -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <title>王牌對決 ACE DUEL</title>
+  <link rel="stylesheet" href="css/style.css">
+  <!-- 轉播運動風主題（外觀），蓋在 style.css 上面 -->
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+  <!-- 載入畫面：球員、球場素材載入完才淡出（不顯示假的百分比） -->
+  <div id="loading"><div class="logo">王牌對決<small>ACE DUEL</small></div><div class="bar"></div><p id="loading-text">載入球員與球場…</p></div>
+  <div id="app">
+    <div id="stage">
+      <canvas id="swipe-trail"></canvas>
+      <div id="hud">
+        <div id="scoreboard">
+          <div class="row" data-side="near"><span class="serve"></span><span class="name" id="label-you"></span><span class="sets"></span><span class="games"></span><span class="pts"></span></div>
+          <div class="row" data-side="far"><span class="serve"></span><span class="name" id="label-cpu"></span><span class="sets"></span><span class="games"></span><span class="pts"></span></div>
+        </div>
+        <div id="label" class="label"></div>
+        <!-- 轉播字卡（開賽介紹、換邊數據），畫面下方 -->
+        <div id="tv-card"></div>
+        <!-- 發球計時器（25 秒倒數） -->
+        <div id="serve-clock"><small>SERVE CLOCK</small><b></b></div>
+        <!-- 大螢幕的內容也放一份在畫面上（手機直拿時鏡頭看不到大螢幕）：發球球速 -->
+        <div id="speed-chip"><small>SERVE SPEED</small><b></b><i>KM/H</i></div>
+        <button id="pause-btn" data-action="pause" aria-label="暫停">II</button>
+        <button id="fullscreen-btn" aria-label="全螢幕">⛶</button>
+        <div id="banner" class="banner"></div>
+        <div id="message" class="message"></div>
+        <div id="timing" class="timing"></div>
+        <div id="prompt" class="prompt"></div>
+        <div id="serve-meter"><div class="zone"></div><div class="late"></div><div class="marker"></div><span class="caption"></span></div>
+        <div id="smash-cue"></div>
+        <!-- 手機常駐的球種鍵（2026-11-30 使用者：輪盤很難用，要常態顯示）：按下去 = 那個球種，按住往左右拖 = 打左右，放開擊球 -->
+        <div id="shot-pad"></div>
+        <!-- 手機左下移動搖桿：推 = 自己跑、左右快速推到底 = 撲救 -->
+        <div id="move-stick"></div>
+        <!-- 手機發球按鈕（2026-12-01 使用者：不知道怎麼發、想要按鈕）：輪到自己發球時出現，按一下就拋球＋自動揮拍 -->
+        <div id="serve-buttons">
+          <div class="aim-box"><b class="aim-title"></b><span class="lbl l"></span><span class="lbl r"></span><span class="lbl c"></span><i class="dot"></i></div>
+          <small class="aim-hint"></small>
+          <button class="serve power" data-serve="power"><b></b><small></small></button>
+          <button class="serve spin" data-serve="spin"><b></b><small></small></button>
+        </div>
+        <div id="return-buttons"><span></span><button data-stance="front"></button><button data-stance="normal"></button><button data-stance="back"></button></div>
+        <div id="rally-meter"><div class="zone"></div><div class="late"></div><div class="marker"></div><span class="caption"></span></div>
+        <button id="challenge-btn" data-action="challenge">Challenge</button>
+        <div id="coach-hand">👆</div>
+        <div id="coach">
+          <div class="coach-head"><span id="coach-step"></span><b id="coach-title"></b><span id="coach-progress"></span></div>
+          <p id="coach-text"></p>
+          <div class="coach-btns"><button id="coach-next"></button><button id="coach-exit"></button></div>
+        </div>
+        <div id="replay-badge"><b>REPLAY</b><small></small></div>
+        <div id="practice-hud">
+          <span id="practice-count"></span>
+          <button id="practice-exit"></button>
+        </div>
+        <div id="hawkeye">
+          <div id="hawk-title"></div>
+          <div id="hawk-call"></div>
+          <div id="hawk-detail"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="menu" class="overlay show">
+      <!-- 首頁 -->
+      <div id="home" class="panel">
+        <h1 id="menu-title"></h1>
+        <div id="me-bar"></div>
+        <p id="load-chip">球員與球場載入中…</p>
+        <button id="quick-btn" class="primary quick"><b></b><small></small></button>
+        <div id="mode-list" class="modes"></div>
+        <dl id="help" class="help"></dl>
+        <p id="assist-note" class="note"></p>
+      </div>
+
+      <!-- 第一次打開：問要不要先玩教學（2026-12-02 UI 盤點） -->
+      <div id="first-run" class="panel hidden">
+        <h2 id="first-title"></h2>
+        <p id="first-text" class="note"></p>
+        <button id="first-yes" class="primary quick"><b></b><small></small></button>
+        <button id="first-no"></button>
+      </div>
+
+      <!-- 單場比賽／錦標賽／練習的設定 -->
+      <div id="setup" class="panel hidden">
+        <div class="panel-head"><button class="back" data-back></button><h2 id="setup-title"></h2></div>
+        <div id="setup-steps" class="steps"></div>
+        <section data-for="match tournament tour" data-step="rules">
+          <p class="sub" id="menu-sub"></p>
+          <div id="format-list" class="choices"></div>
+        </section>
+        <section data-for="match tournament tour" data-step="rules">
+          <p class="sub" id="difficulty-title"></p>
+          <div id="difficulty-list" class="choices four"></div>
+        </section>
+        <section data-for="practice" data-step="practice">
+          <p class="sub" id="practice-kind-title"></p>
+          <div id="practice-kind-list" class="choices"></div>
+        </section>
+        <section data-for="practice" data-practice="rally" data-step="practice">
+          <p class="sub" id="feed-title"></p>
+          <div id="feed-list" class="choices five"></div>
+          <p class="sub" id="placement-title"></p>
+          <div id="placement-list" class="choices"></div>
+        </section>
+        <section data-for="match tournament practice tour" data-step="player">
+          <p class="sub" id="player-title"></p>
+          <div id="player-list" class="players"></div>
+          <div id="player-stats" class="stats"></div>
+        </section>
+        <section data-for="match" data-step="opponent">
+          <p class="sub" id="opponent-title"></p>
+          <div id="opponent-list" class="players"></div>
+        </section>
+        <section data-for="match tournament practice" data-step="venue">
+          <p class="sub" id="venue-title"></p>
+          <div id="venue-list" class="choices"></div>
+        </section>
+        <section data-for="match tournament practice" data-step="venue">
+          <p class="sub" id="time-title"></p>
+          <div id="time-list" class="choices"></div>
+        </section>
+        <p id="setup-summary" class="note"></p>
+        <div class="step-nav"><button id="step-prev"></button><button id="start-btn" class="primary"></button></div>
+      </div>
+
+      <!-- 戰績 -->
+      <div id="shop" class="panel hidden">
+        <div class="panel-head"><button class="back" data-back></button><h2 id="shop-title"></h2><b id="shop-coins" class="coins"></b></div>
+        <p class="sub" id="shop-rackets-title"></p>
+        <div id="shop-rackets" class="shop-list"></div>
+        <p class="sub" id="shop-upgrades-title"></p>
+        <div id="shop-upgrades" class="shop-list"></div>
+      </div>
+
+      <div id="records" class="panel hidden">
+        <div class="panel-head"><button class="back" data-back></button><h2 id="records-title"></h2></div>
+        <div id="records-body"></div>
+        <button id="records-reset"></button>
+      </div>
+
+      <!-- 按鍵設定 -->
+      <div id="keys" class="panel hidden">
+        <div class="panel-head"><button class="back" data-back></button><h2 id="keys-title"></h2></div>
+        <p class="sub" id="settings-sub"></p>
+        <div id="settings-list" class="settings-list"></div>
+        <p class="sub" id="quality-title"></p>
+        <div id="quality-list" class="choices"></div>
+        <p id="quality-note" class="note"></p>
+        <p class="sub" id="keys-sub"></p>
+        <div id="keys-list" class="keys-list"></div>
+        <p id="keys-note" class="note"></p>
+        <button id="keys-reset"></button>
+        <p class="sub" id="credits-title"></p>
+        <div id="credits" class="note credits"></div>
+      </div>
+    </div>
+
+    <!-- 錦標賽籤表 -->
+    <div id="bracket" class="overlay">
+      <div class="panel wide">
+        <h2 id="bracket-title"></h2>
+        <div id="bracket-draw" class="draw"></div>
+        <div id="bracket-card" class="opponent-card"></div>
+        <button id="bracket-play" class="primary"></button>
+        <button id="bracket-menu"></button>
+      </div>
+    </div>
+
+    <!-- 世界巡迴賽：下一站、賽程、世界排名 -->
+    <div id="season" class="overlay">
+      <div class="panel wide">
+        <div class="panel-head"><button class="back" id="season-back"></button><h2 id="season-title"></h2></div>
+        <p id="season-me" class="season-me"></p>
+        <p id="season-msg" class="season-msg"></p>
+        <div id="season-next" class="season-next"></div>
+        <button id="season-play" class="primary"></button>
+        <p class="sub" id="season-cal-title"></p>
+        <ol id="season-cal" class="season-cal"></ol>
+        <p class="sub" id="season-rank-title"></p>
+        <ol id="season-table" class="season-table"></ol>
+        <button id="season-quit"></button>
+      </div>
+    </div>
+
+    <div id="pause" class="overlay">
+      <div class="panel">
+        <h2 id="pause-title"></h2>
+        <label class="volume"><span id="volume-label"></span><input id="volume" type="range" min="0" max="100" step="5"></label>
+        <button id="resume-btn" class="primary"></button>
+        <button id="restart-btn"></button>
+        <button id="menu-btn"></button>
+      </div>
+    </div>
+
+    <div id="over" class="overlay">
+      <div class="panel wide">
+        <p id="over-call" class="sub"></p>
+        <h2 id="over-title"></h2>
+        <div id="over-sets" class="sets-final"></div>
+        <table id="over-stats" class="stats-table"></table>
+        <p id="over-rally" class="note"></p>
+        <p id="over-reward" class="reward"></p>
+        <button id="again-btn" class="primary"></button>
+        <button id="over-menu-btn"></button>
+      </div>
+    </div>
+  </div>
+  <!-- three.js 的附加程式（vendor/addons）用 "three" 這個名字引入 -->
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

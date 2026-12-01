@@ -1,0 +1,3 @@
+three.js r170 examples/jsm（GLTFLoader.js、BufferGeometryUtils.js、SkeletonUtils.js）
+來源：https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/
+授權：MIT（Copyright 2010-2024 three.js authors），跟 vendor/three.module.js 相同。
